@@ -1,0 +1,26 @@
+# Step 1: Build Vite React SPA
+FROM node:20-alpine AS builder
+
+WORKDIR /app
+
+# Arguments passed during docker build (e.g. AWS Backend URL)
+ARG VITE_API_URL
+ENV VITE_API_URL=${VITE_API_URL}
+
+COPY package*.json ./
+
+RUN npm ci
+
+COPY . .
+
+RUN npm run build
+
+# Step 2: Serve with Lightweight Nginx Web Server
+FROM nginx:alpine AS runner
+
+COPY --from=builder /app/dist /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+
+EXPOSE 80
+
+CMD ["nginx", "-g", "daemon off;"]
